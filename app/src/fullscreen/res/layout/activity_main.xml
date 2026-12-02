@@ -42,6 +42,8 @@
                 android:text="@string/phone_hint"
                 android:textSize="14sp" />
 
+            <include layout="@layout/glucose_controls" />
+
         </LinearLayout>
 
         <LinearLayout

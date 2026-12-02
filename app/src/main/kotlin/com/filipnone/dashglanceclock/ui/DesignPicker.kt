@@ -127,6 +127,7 @@ class DesignPicker @JvmOverloads constructor(
         }
         val preview = ClockView(context).apply {
             alwaysDark = this@DesignPicker.alwaysDark
+            showGlucoseHeader = false
             this.design = design
             cornerRadius = dp(12).toFloat()
             setPadding(dp(6), dp(6), dp(6), dp(6))

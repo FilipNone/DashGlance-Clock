@@ -72,11 +72,11 @@ class CardDesignsTest {
         val size = 320
         val visible = RectF(
             size * CardArtwork.CLOCK_LEFT,
-            size * CardArtwork.CLOCK_TOP,
+            0f,
             size * CardArtwork.CLOCK_RIGHT,
             size * CardArtwork.CLOCK_BOTTOM,
         )
-        // Dials reach the edge of their bounds, so their outlines may blur a pixel past it.
+        // The glucose header uses the card's visible width; dials may blur a pixel past bounds.
         visible.inset(-1f, -1f)
         val time = LocalDateTime.of(2026, 11, 18, 20, 48)
         for (face in ClockFace.entries) {

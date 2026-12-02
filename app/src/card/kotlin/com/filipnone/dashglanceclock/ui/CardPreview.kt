@@ -13,7 +13,6 @@ import androidx.core.graphics.withClip
 import com.filipnone.dashglanceclock.clock.ClockDesign
 import com.filipnone.dashglanceclock.clock.ClockDesigns
 import com.filipnone.dashglanceclock.clock.ClockPalette
-import com.filipnone.dashglanceclock.clock.GlucosePosition
 import com.filipnone.dashglanceclock.clock.SecondTicker
 import com.filipnone.dashglanceclock.media.CardArtwork
 import com.filipnone.dashglanceclock.media.ClockMediaPlayer
@@ -50,13 +49,7 @@ class CardPreview @JvmOverloads constructor(
             invalidate()
         }
 
-    var glucoseTextScale: Float = 0.16f
-        set(value) {
-            field = value
-            invalidate()
-        }
-
-    var glucosePosition: GlucosePosition = GlucosePosition.BOTTOM_CENTER
+    var showGlucoseHeader: Boolean = true
         set(value) {
             field = value
             invalidate()
@@ -105,8 +98,7 @@ class CardPreview @JvmOverloads constructor(
                 design,
                 palette,
                 DateFormat.is24HourFormat(context),
-                glucoseTextScale = glucoseTextScale,
-                glucosePosition = glucosePosition,
+                showGlucoseHeader = showGlucoseHeader,
             )
             title.textSize = cardHeight * TITLE_SIZE
             drawText(ClockMediaPlayer.title(now), card.left + cardWidth * TITLE_LEFT, card.top + cardHeight * TITLE_BASELINE, title)

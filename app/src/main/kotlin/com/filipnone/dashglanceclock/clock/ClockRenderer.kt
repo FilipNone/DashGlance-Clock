@@ -1,7 +1,6 @@
 package com.filipnone.dashglanceclock.clock
 
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -16,11 +15,9 @@ class ClockRenderer(locale: Locale = Locale.getDefault()) {
     private val digital = DigitalFace(locale)
     private val glucoseText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        textAlign = Paint.Align.CENTER
     }
-    private val glucoseBackground = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = GLUCOSE_BACKGROUND
-    }
-    private val glucosePill = RectF()
+    private val faceBounds = RectF()
 
     fun drawBackground(canvas: Canvas) {
         canvas.drawColor(palette.background)
@@ -32,80 +29,65 @@ class ClockRenderer(locale: Locale = Locale.getDefault()) {
         now: LocalDateTime,
         design: ClockDesign,
         use24Hour: Boolean,
-        glucose: GlucoseReading? = null,
-        glucoseTextScale: Float = 0.16f,
-        glucosePosition: GlucosePosition = GlucosePosition.BOTTOM_CENTER,
+        glucose: GlucoseData = GlucoseRepository.latest.value,
+        showGlucoseHeader: Boolean = false,
         nowMillis: Long = System.currentTimeMillis(),
-        glucoseBounds: RectF? = null,
+        headerBounds: RectF? = null,
     ) {
         if (bounds.width() <= 0f || bounds.height() <= 0f) return
-        when (design) {
-            is AnalogDesign -> analog.draw(canvas, bounds, now, design, palette)
-            is DigitalDesign -> digital.draw(canvas, bounds, now, design, palette, use24Hour)
+        faceBounds.set(bounds)
+        if (showGlucoseHeader) {
+            val headerArea = headerBounds ?: bounds
+            faceBounds.top = maxOf(
+                bounds.top + bounds.height() * HEADER_SPACE,
+                headerArea.top + headerArea.height() * HEADER_SPACE,
+            )
         }
-        glucose?.let {
-            drawGlucose(
-                canvas,
-                it,
-                glucoseTextScale,
-                glucosePosition,
-                nowMillis,
-                glucoseBounds ?: RectF(0f, 0f, canvas.width.toFloat(), canvas.height.toFloat()),
+        when (design) {
+            is AnalogDesign -> analog.draw(canvas, faceBounds, now, design, palette)
+            is DigitalDesign -> digital.draw(canvas, faceBounds, now, design, palette, use24Hour)
+        }
+        if (showGlucoseHeader) {
+            drawGlucoseHeader(canvas, headerBounds ?: bounds, glucose, nowMillis)
+        }
+    }
+
+    private fun drawGlucoseHeader(
+        canvas: Canvas,
+        bounds: RectF,
+        glucose: GlucoseData,
+        nowMillis: Long,
+    ) {
+        val nominalSize = minOf(bounds.height() * PRIMARY_TEXT_SCALE, bounds.width() * MAX_WIDTH_TEXT_SCALE)
+        glucoseText.textSize = nominalSize
+        val text = glucose.headerText.ifBlank { "--" }
+        val maxTextWidth = bounds.width() * MAX_TEXT_WIDTH
+        if (glucoseText.measureText(text) > maxTextWidth) {
+            glucoseText.textSize *= maxTextWidth / glucoseText.measureText(text)
+        }
+        glucoseText.color = if (glucose.isStale(nowMillis)) STALE_TEXT_COLOR else palette.primaryText
+        canvas.drawText(text, bounds.centerX(), bounds.top + bounds.height() * PRIMARY_BASELINE, glucoseText)
+
+        val relativeTime = glucose.relativeTime(nowMillis)
+        if (relativeTime.isNotEmpty()) {
+            glucoseText.textSize = minOf(bounds.height() * SECONDARY_TEXT_SCALE, bounds.width() * MAX_WIDTH_TEXT_SCALE)
+            canvas.drawText(
+                relativeTime,
+                bounds.centerX(),
+                bounds.top + bounds.height() * SECONDARY_BASELINE,
+                glucoseText,
             )
         }
     }
 
-    private fun drawGlucose(
-        canvas: Canvas,
-        reading: GlucoseReading,
-        textScale: Float,
-        position: GlucosePosition,
-        nowMillis: Long,
-        bounds: RectF,
-    ) {
-        val width = bounds.width()
-        val height = bounds.height()
-        val textSize = height * textScale.coerceIn(0.10f, 0.28f)
-        glucoseText.textSize = textSize
-        glucoseText.color = reading.color(nowMillis)
-        val text = reading.displayText()
-        val padding = textSize * PILL_PADDING_SCALE
-        val textWidth = glucoseText.measureText(text)
-        val centerX = when (position) {
-            GlucosePosition.BOTTOM_CENTER -> bounds.left + width / 2f
-            GlucosePosition.TOP_RIGHT -> bounds.right - width * EDGE_PADDING - padding
-            GlucosePosition.TOP_LEFT -> bounds.left + width * EDGE_PADDING + padding
-        }
-        val baseline = when (position) {
-            GlucosePosition.BOTTOM_CENTER -> bounds.top + height * BOTTOM_BASELINE
-            GlucosePosition.TOP_RIGHT,
-            GlucosePosition.TOP_LEFT -> bounds.top + height * EDGE_PADDING + textSize + padding
-        }
-        val textLeft = when (position) {
-            GlucosePosition.BOTTOM_CENTER -> centerX - textWidth / 2f
-            GlucosePosition.TOP_RIGHT -> centerX - textWidth
-            GlucosePosition.TOP_LEFT -> centerX
-        }
-        glucosePill.set(
-            textLeft - padding,
-            baseline - textSize - padding,
-            textLeft + textWidth + padding,
-            baseline + padding * 0.35f,
-        )
-        canvas.drawRoundRect(
-            glucosePill,
-            textSize * PILL_CORNER_SCALE,
-            textSize * PILL_CORNER_SCALE,
-            glucoseBackground,
-        )
-        canvas.drawText(text, textLeft, baseline, glucoseText)
-    }
-
     private companion object {
-        const val GLUCOSE_BACKGROUND = 0xB3000000.toInt()
-        const val EDGE_PADDING = 0.06f
-        const val BOTTOM_BASELINE = 0.86f
-        const val PILL_PADDING_SCALE = 0.28f
-        const val PILL_CORNER_SCALE = 0.24f
+        const val HEADER_SPACE = 0.24f
+        const val PRIMARY_TEXT_SCALE = 0.08f
+        const val SECONDARY_TEXT_SCALE = 0.035f
+        const val MAX_WIDTH_TEXT_SCALE = 0.10f
+        const val MAX_TEXT_WIDTH = 0.92f
+        const val PRIMARY_BASELINE = 0.13f
+        const val SECONDARY_BASELINE = 0.21f
+        const val STALE_TEXT_COLOR = 0xFF888888.toInt()
     }
 }

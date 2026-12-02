@@ -7,7 +7,8 @@ import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
 import com.filipnone.dashglanceclock.clock.ClockDesigns
 import com.filipnone.dashglanceclock.clock.ClockFace
-import com.filipnone.dashglanceclock.clock.GlucoseReading
+import com.filipnone.dashglanceclock.clock.GlucoseData
+import com.filipnone.dashglanceclock.clock.GlucoseRepository
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,7 +32,10 @@ class ClockMediaPlayerTest {
     private val player = ClockMediaPlayer(context, music) { LocalDateTime.of(2026, 11, 17, 22, 10, 37) }
 
     @After
-    fun release() = player.release()
+    fun release() {
+        player.release()
+        GlucoseRepository.update(GlucoseData())
+    }
 
     @Test
     fun cardShowsTheDateAndTheSongPlayingOnThePhone() {
@@ -76,9 +80,15 @@ class ClockMediaPlayerTest {
 
     @Test
     fun glucoseUpdatesTheArtworkAndMediaSubtitle() {
+        GlucoseRepository.update(GlucoseData())
+        player.refresh()
+        idle()
         val before = player.mediaMetadata.artworkData!!.toList()
 
-        player.updateGlucose(GlucoseReading(110f, "mg/dL", 2.2f, System.currentTimeMillis()))
+        GlucoseRepository.update(
+            GlucoseData("110", "↑", "", System.currentTimeMillis()),
+        )
+        player.refresh()
         idle()
 
         assertTrue(player.mediaMetadata.artist.toString().endsWith("110 ↑"))

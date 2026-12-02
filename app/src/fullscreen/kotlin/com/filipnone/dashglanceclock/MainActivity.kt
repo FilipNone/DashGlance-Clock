@@ -1,12 +1,15 @@
 package com.filipnone.dashglanceclock
 
+import android.content.IntentFilter
 import android.content.res.Configuration
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.View
+import android.widget.CompoundButton
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -15,6 +18,9 @@ import com.filipnone.dashglanceclock.clock.ClockDesigns
 import com.filipnone.dashglanceclock.clock.ClockFace
 import com.filipnone.dashglanceclock.clock.ClockPalette
 import com.filipnone.dashglanceclock.clock.ClockPreferences
+import com.filipnone.dashglanceclock.clock.GlucoseData
+import com.filipnone.dashglanceclock.clock.GlucoseReceiver
+import com.filipnone.dashglanceclock.clock.GlucoseRepository
 import com.filipnone.dashglanceclock.ui.ClockView
 import com.filipnone.dashglanceclock.ui.DesignPicker
 import com.filipnone.dashglanceclock.ui.DesignSheet
@@ -23,6 +29,12 @@ import com.filipnone.dashglanceclock.ui.showCredit
 
 class MainActivity : ComponentActivity() {
 
+    private lateinit var clock: ClockView
+    private lateinit var glucoseToggle: CompoundButton
+    private lateinit var glucoseStatus: TextView
+    private lateinit var glucoseReceiver: GlucoseReceiver
+    private lateinit var preferences: ClockPreferences
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -30,8 +42,14 @@ class MainActivity : ComponentActivity() {
 
         val root = findViewById<View>(R.id.root)
         val content = findViewById<View>(R.id.content)
-        val clock = findViewById<ClockView>(R.id.clock)
+        clock = findViewById(R.id.clock)
         val hint = findViewById<TextView>(R.id.hint)
+        glucoseToggle = findViewById(R.id.glucose_header_toggle)
+        glucoseStatus = findViewById(R.id.glucose_status)
+        glucoseReceiver = GlucoseReceiver {
+            clock.invalidate()
+            updateGlucoseStatus()
+        }
         val panel = findViewById<View>(R.id.design_panel)
         val designTitle = findViewById<TextView>(R.id.design_title)
         val designs = findViewById<DesignPicker>(R.id.designs)
@@ -47,6 +65,8 @@ class MainActivity : ComponentActivity() {
         val density = resources.displayMetrics.density
         root.setBackgroundColor(palette.background)
         hint.setTextColor(palette.secondaryText)
+        glucoseToggle.setTextColor(palette.primaryText)
+        glucoseStatus.setTextColor(palette.secondaryText)
         designTitle.setTextColor(palette.primaryText)
 
         val corner = PANEL_CORNER_DP * density
@@ -73,7 +93,10 @@ class MainActivity : ComponentActivity() {
 
         credit.showCredit(palette.accent)
 
-        val preferences = ClockPreferences(this)
+        preferences = ClockPreferences(this)
+        glucoseToggle.isChecked = preferences.glucoseHeaderEnabled
+        clock.showGlucoseHeader = preferences.glucoseHeaderEnabled
+        updateGlucoseStatus()
         // Switching faces, from the phone or the car, makes the sheet hop again. Picking a
         // design and the first call here don't.
         var shownFace: ClockFace? = null
@@ -92,6 +115,10 @@ class MainActivity : ComponentActivity() {
         }
         showChosenDesign()
         clock.setOnClickListener { preferences.face = preferences.face.toggled() }
+        glucoseToggle.setOnCheckedChangeListener { _, isChecked ->
+            preferences.glucoseHeaderEnabled = isChecked
+            clock.showGlucoseHeader = isChecked
+        }
         designs.onPick = { preferences.select(it) }
         preferences.observe(lifecycle) { showChosenDesign() }
 
@@ -108,6 +135,36 @@ class MainActivity : ComponentActivity() {
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             }
             insets
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ContextCompat.registerReceiver(
+            this,
+            glucoseReceiver,
+            IntentFilter(GlucoseData.ACTION_MINUTE),
+            ContextCompat.RECEIVER_EXPORTED,
+        )
+        updateGlucoseStatus()
+    }
+
+    override fun onStop() {
+        unregisterReceiver(glucoseReceiver)
+        super.onStop()
+    }
+
+    private fun updateGlucoseStatus() {
+        if (!::glucoseStatus.isInitialized) return
+        val reading = GlucoseRepository.latest.value
+        glucoseStatus.text = if (reading.timestampMs <= 0L) {
+            getString(R.string.glucose_waiting_status)
+        } else {
+            val age = reading.relativeTime(System.currentTimeMillis())
+            val ageText = age.takeIf(String::isNotEmpty)
+                ?.let { getString(R.string.glucose_status_time, it) }
+                .orEmpty()
+            getString(R.string.glucose_latest_status, reading.headerText, ageText)
         }
     }
 

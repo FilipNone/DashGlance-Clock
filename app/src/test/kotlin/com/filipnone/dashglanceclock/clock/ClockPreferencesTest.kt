@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -49,18 +50,12 @@ class ClockPreferencesTest {
     }
 
     @Test
-    fun glucoseSettings_defaultAndStayWithinSupportedValues() {
+    fun glucoseHeader_isEnabledByDefaultAndCanBeDisabled() {
         val glucosePreferences = ClockPreferences(context, "glucose-test")
 
-        assertEquals(0.16f, glucosePreferences.glucoseTextScale)
-        assertEquals(GlucosePosition.BOTTOM_CENTER, glucosePreferences.glucosePosition)
-
-        glucosePreferences.glucoseTextScale = 0.5f
-        assertEquals(0.28f, glucosePreferences.glucoseTextScale)
-        glucosePreferences.glucoseTextScale = 0f
-        assertEquals(0.10f, glucosePreferences.glucoseTextScale)
-        glucosePreferences.glucosePosition = GlucosePosition.TOP_LEFT
-        assertEquals(GlucosePosition.TOP_LEFT, glucosePreferences.glucosePosition)
+        assertTrue(glucosePreferences.glucoseHeaderEnabled)
+        glucosePreferences.glucoseHeaderEnabled = false
+        assertFalse(glucosePreferences.glucoseHeaderEnabled)
     }
 
     @Test
@@ -75,18 +70,20 @@ class ClockPreferencesTest {
 
     @Test
     fun listen_reportsChangesUntilStopped() {
+        preferences.stacked = false
+        preferences.face = ClockFace.ANALOG
+        preferences.glucoseHeaderEnabled = true
         var changes = 0
         val stop = preferences.listen { changes++ }
 
         preferences.stacked = true
         preferences.face = ClockFace.DIGITAL
-        preferences.glucoseTextScale = 0.20f
-        preferences.glucosePosition = GlucosePosition.TOP_RIGHT
+        preferences.glucoseHeaderEnabled = false
         stop()
-        preferences.stacked = false
+        preferences.glucoseHeaderEnabled = true
 
-        assertEquals(4, changes)
-        assertFalse(preferences.stacked)
+        assertEquals(3, changes)
+        assertTrue(preferences.glucoseHeaderEnabled)
     }
 
     private fun design(id: String): ClockDesign = ClockDesigns.all.single { it.id == id }

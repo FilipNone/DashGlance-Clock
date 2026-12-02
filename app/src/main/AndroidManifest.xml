@@ -15,6 +15,14 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.DashGlanceClock">
 
+        <receiver
+            android:name=".clock.GlucoseReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="glucodata.Minute" />
+            </intent-filter>
+        </receiver>
+
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />

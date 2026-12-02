@@ -1,5 +1,6 @@
 package com.filipnone.dashglanceclock.car
 
+import android.content.IntentFilter
 import android.graphics.Rect
 import android.graphics.RectF
 import android.text.format.DateFormat
@@ -9,11 +10,15 @@ import androidx.car.app.AppManager
 import androidx.car.app.CarContext
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import com.filipnone.dashglanceclock.clock.ClockPreferences
 import com.filipnone.dashglanceclock.clock.ClockRenderer
+import com.filipnone.dashglanceclock.clock.GlucoseData
+import com.filipnone.dashglanceclock.clock.GlucoseReceiver
+import com.filipnone.dashglanceclock.clock.GlucoseRepository
 import com.filipnone.dashglanceclock.clock.SecondTicker
 import java.time.LocalDateTime
 import kotlin.math.min
@@ -27,6 +32,8 @@ class ClockSurfaceRenderer(
     private val clockRenderer = ClockRenderer()
     private val ticker = SecondTicker { render() }
     private val clockBounds = RectF()
+    private val glucoseReceiver = GlucoseReceiver { render() }
+    private var glucoseReceiverRegistered = false
 
     private var surface: Surface? = null
     private var surfaceWidth = 0
@@ -63,6 +70,13 @@ class ClockSurfaceRenderer(
 
     override fun onCreate(owner: LifecycleOwner) {
         carContext.getCarService(AppManager::class.java).setSurfaceCallback(surfaceCallback)
+        ContextCompat.registerReceiver(
+            carContext,
+            glucoseReceiver,
+            IntentFilter(GlucoseData.ACTION_MINUTE),
+            ContextCompat.RECEIVER_EXPORTED,
+        )
+        glucoseReceiverRegistered = true
     }
 
     override fun onStart(owner: LifecycleOwner) {
@@ -76,6 +90,10 @@ class ClockSurfaceRenderer(
     override fun onDestroy(owner: LifecycleOwner) {
         ticker.stop()
         surface = null
+        if (glucoseReceiverRegistered) {
+            carContext.unregisterReceiver(glucoseReceiver)
+            glucoseReceiverRegistered = false
+        }
     }
 
     fun render() {
@@ -98,6 +116,8 @@ class ClockSurfaceRenderer(
                 now = LocalDateTime.now(),
                 design = design,
                 use24Hour = DateFormat.is24HourFormat(carContext),
+                glucose = GlucoseRepository.latest.value,
+                showGlucoseHeader = preferences.glucoseHeaderEnabled,
             )
         } finally {
             target.unlockCanvasAndPost(canvas)

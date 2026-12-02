@@ -6,6 +6,10 @@
     <string name="credit_description">%1$s by %2$s, on GitHub</string>
     <string name="clock_content_description">Clock. Tap to switch between analog and digital.</string>
     <string name="phone_hint">Tap the clock to switch between analog and digital</string>
+    <string name="glucose_header_toggle">Show glucose header</string>
+    <string name="glucose_waiting_status">Waiting for GlucoDataHandler or Juggluco readings</string>
+    <string name="glucose_latest_status">Latest: %1$s%2$s</string>
+    <string name="glucose_status_time"> · %1$s</string>
     <string name="design_title_analog">Analog designs</string>
     <string name="design_title_digital">Digital designs</string>
     <string name="designs_show_all">Show all designs</string>

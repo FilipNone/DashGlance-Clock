@@ -39,6 +39,8 @@
             android:text="@string/phone_hint"
             android:textSize="14sp" />
 
+        <include layout="@layout/glucose_controls" />
+
         <FrameLayout
             android:id="@+id/footer"
             android:layout_width="match_parent"

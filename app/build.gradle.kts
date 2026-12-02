@@ -69,6 +69,7 @@ dependencies {
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.lifecycle.common)
     implementation(libs.androidx.annotation)
+    implementation(libs.kotlinx.coroutines.core)
     // Only for BottomSheetBehavior, which both apps' design sheets use.
     implementation(libs.material)
     "fullscreenImplementation"(libs.androidx.car.app)

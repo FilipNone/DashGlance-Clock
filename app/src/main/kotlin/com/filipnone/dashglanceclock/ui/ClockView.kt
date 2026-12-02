@@ -11,6 +11,7 @@ import android.view.View
 import com.filipnone.dashglanceclock.clock.ClockDesign
 import com.filipnone.dashglanceclock.clock.ClockDesigns
 import com.filipnone.dashglanceclock.clock.ClockRenderer
+import com.filipnone.dashglanceclock.clock.GlucoseRepository
 import com.filipnone.dashglanceclock.clock.SecondTicker
 import java.time.LocalDateTime
 
@@ -31,6 +32,12 @@ class ClockView @JvmOverloads constructor(
             field = value
             ticker.motion = value.motion
             updatePalette()
+            invalidate()
+        }
+
+    var showGlucoseHeader: Boolean = true
+        set(value) {
+            field = value
             invalidate()
         }
 
@@ -96,7 +103,15 @@ class ClockView @JvmOverloads constructor(
             (width - paddingRight).toFloat(),
             (shownHeight - paddingBottom).toFloat(),
         )
-        renderer.draw(canvas, clockBounds, LocalDateTime.now(), design, DateFormat.is24HourFormat(context))
+        renderer.draw(
+            canvas,
+            clockBounds,
+            LocalDateTime.now(),
+            design,
+            DateFormat.is24HourFormat(context),
+            glucose = GlucoseRepository.latest.value,
+            showGlucoseHeader = showGlucoseHeader,
+        )
     }
 
     private companion object {

@@ -14,8 +14,8 @@ import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import com.filipnone.dashglanceclock.R
 import com.filipnone.dashglanceclock.clock.ClockDesign
-import com.filipnone.dashglanceclock.clock.GlucosePosition
-import com.filipnone.dashglanceclock.clock.GlucoseReading
+import com.filipnone.dashglanceclock.clock.GlucoseData
+import com.filipnone.dashglanceclock.clock.GlucoseRepository
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import java.io.ByteArrayOutputStream
@@ -38,26 +38,19 @@ class ClockMediaPlayer(
     private val cardArtwork = CardArtwork()
     private var artworkKey: ArtworkKey? = null
     private var artwork = ByteArray(0)
-    private var glucoseReading: GlucoseReading? = null
 
     // Call when the minute, the chosen design, glucose settings or the phone's music changes.
     fun refresh() = invalidateState()
 
-    fun updateGlucose(reading: GlucoseReading) {
-        glucoseReading = reading
-        refresh()
-    }
-
     override fun getState(): State {
         val time = now().truncatedTo(ChronoUnit.MINUTES)
         val playing = music.nowPlaying
-        val glucose = glucoseReading
-        val glucoseTextScale = preferences.glucoseTextScale
-        val glucosePosition = preferences.glucosePosition
+        val glucose = GlucoseRepository.latest.value
+        val showGlucoseHeader = preferences.glucoseHeaderEnabled
 
         val metadata = MediaMetadata.Builder()
             .setTitle(title(time))
-            .setArtist(subtitle(playing, glucose))
+            .setArtist(subtitle(playing, glucose.takeIf { it.timestampMs > 0L }))
             .setArtworkData(
                 artworkFor(
                     ArtworkKey(
@@ -65,8 +58,7 @@ class ClockMediaPlayer(
                         designs.chosen(preferences),
                         DateFormat.is24HourFormat(context),
                         glucose,
-                        glucoseTextScale,
-                        glucosePosition,
+                        showGlucoseHeader,
                     ),
                 ),
                 MediaMetadata.PICTURE_TYPE_FRONT_COVER,
@@ -114,13 +106,13 @@ class ClockMediaPlayer(
 
     override fun handleRelease(): ListenableFuture<*> = Futures.immediateVoidFuture()
 
-    private fun subtitle(playing: NowPlaying?, glucose: GlucoseReading?): String {
+    private fun subtitle(playing: NowPlaying?, glucose: GlucoseData?): String {
         val musicSubtitle = when {
             !music.isAllowed -> context.getString(R.string.media_needs_access)
             playing == null -> ""
             else -> listOfNotNull(playing.title, playing.artist).joinToString(" · ")
         }
-        return listOfNotNull(musicSubtitle.takeIf { it.isNotEmpty() }, glucose?.displayText())
+        return listOfNotNull(musicSubtitle.takeIf { it.isNotEmpty() }, glucose?.headerText)
             .joinToString(" · ")
     }
 
@@ -140,8 +132,7 @@ class ClockMediaPlayer(
             palette,
             key.use24Hour,
             key.glucose,
-            key.glucoseTextScale,
-            key.glucosePosition,
+            key.showGlucoseHeader,
         )
 
         artwork = ByteArrayOutputStream().use { out ->
@@ -157,9 +148,8 @@ class ClockMediaPlayer(
         val time: LocalDateTime,
         val design: ClockDesign,
         val use24Hour: Boolean,
-        val glucose: GlucoseReading?,
-        val glucoseTextScale: Float,
-        val glucosePosition: GlucosePosition,
+        val glucose: GlucoseData,
+        val showGlucoseHeader: Boolean,
     )
 
     companion object {

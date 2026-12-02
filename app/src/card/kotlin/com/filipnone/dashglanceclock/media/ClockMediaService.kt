@@ -16,6 +16,8 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import com.filipnone.dashglanceclock.MainActivity
+import com.filipnone.dashglanceclock.clock.GlucoseData
+import com.filipnone.dashglanceclock.clock.GlucoseReceiver
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -30,7 +32,7 @@ class ClockMediaService : MediaLibraryService() {
     private lateinit var nudge: SessionListNudge
     private lateinit var stopWatchingDesign: () -> Unit
 
-    private val glucoseReceiver = GlucoseReceiver { player.updateGlucose(it) }
+    private val glucoseReceiver = GlucoseReceiver { player.refresh() }
 
     private val timeChanged = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -68,7 +70,7 @@ class ClockMediaService : MediaLibraryService() {
         ContextCompat.registerReceiver(
             this,
             glucoseReceiver,
-            IntentFilter(GlucoseReceiver.ACTION_MINUTE),
+            IntentFilter(GlucoseData.ACTION_MINUTE),
             ContextCompat.RECEIVER_EXPORTED,
         )
     }
