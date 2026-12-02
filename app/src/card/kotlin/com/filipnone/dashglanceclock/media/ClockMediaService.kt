@@ -30,6 +30,8 @@ class ClockMediaService : MediaLibraryService() {
     private lateinit var nudge: SessionListNudge
     private lateinit var stopWatchingDesign: () -> Unit
 
+    private val glucoseReceiver = GlucoseReceiver { player.updateGlucose(it) }
+
     private val timeChanged = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             music.refresh()
@@ -62,6 +64,13 @@ class ClockMediaService : MediaLibraryService() {
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
         }
         ContextCompat.registerReceiver(this, timeChanged, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+
+        ContextCompat.registerReceiver(
+            this,
+            glucoseReceiver,
+            IntentFilter(GlucoseReceiver.ACTION_MINUTE),
+            ContextCompat.RECEIVER_EXPORTED,
+        )
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
@@ -75,6 +84,7 @@ class ClockMediaService : MediaLibraryService() {
 
     override fun onDestroy() {
         unregisterReceiver(timeChanged)
+        unregisterReceiver(glucoseReceiver)
         stopWatchingDesign()
         nudge.release()
         music.release()

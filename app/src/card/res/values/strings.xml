@@ -7,4 +7,12 @@
     <string name="media_access_toggle">Allow music controls</string>
     <string name="media_needs_access">Allow music controls in the DashGlance Card app</string>
     <string name="stacked_toggle">Stacked</string>
+    <string name="glucose_overlay_title">Glucose overlay</string>
+    <string name="glucose_text_size_label">Text size: %1$d%%</string>
+    <string name="glucose_position_label">Position</string>
+    <string-array name="glucose_position_labels">
+        <item>Bottom Center</item>
+        <item>Top Right</item>
+        <item>Top Left</item>
+    </string-array>
 </resources>

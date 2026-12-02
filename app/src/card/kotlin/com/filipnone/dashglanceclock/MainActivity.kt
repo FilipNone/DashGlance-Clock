@@ -9,6 +9,8 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.widget.CompoundButton
+import android.widget.SeekBar
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
@@ -19,6 +21,7 @@ import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import com.filipnone.dashglanceclock.clock.ClockFace
 import com.filipnone.dashglanceclock.clock.ClockPalette
+import com.filipnone.dashglanceclock.clock.GlucosePosition
 import com.filipnone.dashglanceclock.media.CardDesigns
 import com.filipnone.dashglanceclock.media.MediaControlListener
 import com.filipnone.dashglanceclock.media.MusicControls
@@ -51,6 +54,10 @@ class MainActivity : ComponentActivity() {
         val designs = findViewById<DesignPicker>(R.id.designs)
         val footer = findViewById<View>(R.id.footer)
         val credit = findViewById<TextView>(R.id.credit)
+        val glucoseTitle = findViewById<TextView>(R.id.glucose_overlay_title)
+        val glucoseTextSizeLabel = findViewById<TextView>(R.id.glucose_text_size_label)
+        val glucoseTextSize = findViewById<SeekBar>(R.id.glucose_text_size)
+        val glucosePosition = findViewById<Spinner>(R.id.glucose_position)
         // Only the portrait layout has the sheet's header and handle.
         val sheetHeader: View? = findViewById(R.id.design_sheet_header)
         val sheetHandle: SheetHandle? = findViewById(R.id.design_sheet_handle)
@@ -67,6 +74,9 @@ class MainActivity : ComponentActivity() {
         mediaAccess.setTextColor(palette.primaryText)
         designTitle.setTextColor(palette.primaryText)
         stacked.setTextColor(palette.primaryText)
+        glucoseTitle.setTextColor(palette.primaryText)
+        glucoseTextSizeLabel.setTextColor(palette.secondaryText)
+        findViewById<TextView>(R.id.glucose_position_label).setTextColor(palette.secondaryText)
         // The card is always dark, so the previews in the list are too.
         designs.alwaysDark = true
 
@@ -96,6 +106,11 @@ class MainActivity : ComponentActivity() {
 
         val preferences = CardDesigns.preferences(this)
         val cardDesigns = CardDesigns(this)
+        glucoseTextSize.progress = (preferences.glucoseTextScale * 100).toInt()
+        glucoseTextSizeLabel.setText(getString(R.string.glucose_text_size_label, glucoseTextSize.progress))
+        glucosePosition.setSelection(GlucosePosition.entries.indexOf(preferences.glucosePosition))
+        preview.glucoseTextScale = preferences.glucoseTextScale
+        preview.glucosePosition = preferences.glucosePosition
         // Switching faces, from the preview, makes the sheet hop again. Picking a design and
         // the first call here don't.
         var shownFace: ClockFace? = null
@@ -122,6 +137,27 @@ class MainActivity : ComponentActivity() {
             if (isChecked != preferences.stacked) preferences.stacked = isChecked
         }
         preferences.observe(lifecycle) { showChosenDesign() }
+        glucoseTextSize.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                val scale = progress.coerceIn(10, 28) / 100f
+                preferences.glucoseTextScale = scale
+                preview.glucoseTextScale = scale
+                glucoseTextSizeLabel.setText(getString(R.string.glucose_text_size_label, progress.coerceIn(10, 28)))
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
+
+            override fun onStopTrackingTouch(seekBar: SeekBar) = Unit
+        })
+        glucosePosition.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>, view: View?, position: Int, id: Long) {
+                val selected = GlucosePosition.entries[position]
+                if (preferences.glucosePosition != selected) preferences.glucosePosition = selected
+                preview.glucosePosition = selected
+            }
+
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>) = Unit
+        }
 
         // Turning the switch off only turns music controls off in the app; the notification
         // access stays granted. Turning it on opens Android's settings only if access was never

@@ -5,6 +5,8 @@ import android.graphics.Paint
 import android.graphics.RectF
 import com.filipnone.dashglanceclock.clock.ClockDesign
 import com.filipnone.dashglanceclock.clock.ClockPalette
+import com.filipnone.dashglanceclock.clock.GlucosePosition
+import com.filipnone.dashglanceclock.clock.GlucoseReading
 import com.filipnone.dashglanceclock.clock.ClockRenderer
 import java.time.LocalDateTime
 import java.util.Locale
@@ -16,6 +18,7 @@ class CardArtwork(locale: Locale = Locale.getDefault()) {
     private val renderer = ClockRenderer(locale)
     private val fill = Paint()
     private val bounds = RectF()
+    private val artworkBounds = RectF()
 
     fun draw(
         canvas: Canvas,
@@ -26,6 +29,9 @@ class CardArtwork(locale: Locale = Locale.getDefault()) {
         design: ClockDesign,
         palette: ClockPalette,
         use24Hour: Boolean,
+        glucose: GlucoseReading? = null,
+        glucoseTextScale: Float = 0.16f,
+        glucosePosition: GlucosePosition = GlucosePosition.BOTTOM_CENTER,
     ) {
         fill.color = palette.background
         canvas.drawRect(left, top, left + size, top + size, fill)
@@ -35,8 +41,19 @@ class CardArtwork(locale: Locale = Locale.getDefault()) {
             left + size * CLOCK_RIGHT,
             top + size * CLOCK_BOTTOM,
         )
+        artworkBounds.set(left, top, left + size, top + size)
         renderer.palette = palette
-        renderer.draw(canvas, bounds, now, design, use24Hour)
+        renderer.draw(
+            canvas,
+            bounds,
+            now,
+            design,
+            use24Hour,
+            glucose,
+            glucoseTextScale,
+            glucosePosition,
+            glucoseBounds = artworkBounds,
+        )
     }
 
     companion object {

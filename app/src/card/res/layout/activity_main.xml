@@ -42,6 +42,8 @@
                 android:paddingHorizontal="24dp"
                 android:textSize="14sp" />
 
+            <include layout="@layout/glucose_controls" />
+
             <!-- A framework Switch: SwitchCompat and MaterialSwitch need an AppCompat or
                  MaterialComponents theme, and the app uses framework Material. MainActivity sets
                  it in onResume from the music controls state, so it doesn't save its own. -->

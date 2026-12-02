@@ -14,6 +14,8 @@ import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import com.filipnone.dashglanceclock.R
 import com.filipnone.dashglanceclock.clock.ClockDesign
+import com.filipnone.dashglanceclock.clock.GlucosePosition
+import com.filipnone.dashglanceclock.clock.GlucoseReading
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import java.io.ByteArrayOutputStream
@@ -36,19 +38,37 @@ class ClockMediaPlayer(
     private val cardArtwork = CardArtwork()
     private var artworkKey: ArtworkKey? = null
     private var artwork = ByteArray(0)
+    private var glucoseReading: GlucoseReading? = null
 
-    // Call when the minute, the chosen design or the phone's music changes.
+    // Call when the minute, the chosen design, glucose settings or the phone's music changes.
     fun refresh() = invalidateState()
+
+    fun updateGlucose(reading: GlucoseReading) {
+        glucoseReading = reading
+        refresh()
+    }
 
     override fun getState(): State {
         val time = now().truncatedTo(ChronoUnit.MINUTES)
         val playing = music.nowPlaying
+        val glucose = glucoseReading
+        val glucoseTextScale = preferences.glucoseTextScale
+        val glucosePosition = preferences.glucosePosition
 
         val metadata = MediaMetadata.Builder()
             .setTitle(title(time))
-            .setArtist(subtitle(playing))
+            .setArtist(subtitle(playing, glucose))
             .setArtworkData(
-                artworkFor(ArtworkKey(time, designs.chosen(preferences), DateFormat.is24HourFormat(context))),
+                artworkFor(
+                    ArtworkKey(
+                        time,
+                        designs.chosen(preferences),
+                        DateFormat.is24HourFormat(context),
+                        glucose,
+                        glucoseTextScale,
+                        glucosePosition,
+                    ),
+                ),
                 MediaMetadata.PICTURE_TYPE_FRONT_COVER,
             )
             .setIsBrowsable(false)
@@ -94,10 +114,14 @@ class ClockMediaPlayer(
 
     override fun handleRelease(): ListenableFuture<*> = Futures.immediateVoidFuture()
 
-    private fun subtitle(playing: NowPlaying?): String = when {
-        !music.isAllowed -> context.getString(R.string.media_needs_access)
-        playing == null -> ""
-        else -> listOfNotNull(playing.title, playing.artist).joinToString(" · ")
+    private fun subtitle(playing: NowPlaying?, glucose: GlucoseReading?): String {
+        val musicSubtitle = when {
+            !music.isAllowed -> context.getString(R.string.media_needs_access)
+            playing == null -> ""
+            else -> listOfNotNull(playing.title, playing.artist).joinToString(" · ")
+        }
+        return listOfNotNull(musicSubtitle.takeIf { it.isNotEmpty() }, glucose?.displayText())
+            .joinToString(" · ")
     }
 
     // Android Auto stretches the artwork over the whole card and puts the title and buttons
@@ -106,7 +130,19 @@ class ClockMediaPlayer(
         if (key == artworkKey) return artwork
         val bitmap = createBitmap(ARTWORK_SIZE, ARTWORK_SIZE)
         val palette = key.design.palette(context, isDarkMode = true)
-        cardArtwork.draw(Canvas(bitmap), 0f, 0f, ARTWORK_SIZE.toFloat(), key.time, key.design, palette, key.use24Hour)
+        cardArtwork.draw(
+            Canvas(bitmap),
+            0f,
+            0f,
+            ARTWORK_SIZE.toFloat(),
+            key.time,
+            key.design,
+            palette,
+            key.use24Hour,
+            key.glucose,
+            key.glucoseTextScale,
+            key.glucosePosition,
+        )
 
         artwork = ByteArrayOutputStream().use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
@@ -117,7 +153,14 @@ class ClockMediaPlayer(
         return artwork
     }
 
-    private data class ArtworkKey(val time: LocalDateTime, val design: ClockDesign, val use24Hour: Boolean)
+    private data class ArtworkKey(
+        val time: LocalDateTime,
+        val design: ClockDesign,
+        val use24Hour: Boolean,
+        val glucose: GlucoseReading?,
+        val glucoseTextScale: Float,
+        val glucosePosition: GlucosePosition,
+    )
 
     companion object {
         const val DATE_PATTERN = "EEEE d MMMM"

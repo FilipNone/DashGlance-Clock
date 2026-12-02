@@ -7,6 +7,7 @@ import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
 import com.filipnone.dashglanceclock.clock.ClockDesigns
 import com.filipnone.dashglanceclock.clock.ClockFace
+import com.filipnone.dashglanceclock.clock.GlucoseReading
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,6 +72,17 @@ class ClockMediaPlayerTest {
 
         val pictures = listOf(digital, stacked, analog, jaguar)
         assertEquals(4, pictures.map { it.toList() }.toSet().size)
+    }
+
+    @Test
+    fun glucoseUpdatesTheArtworkAndMediaSubtitle() {
+        val before = player.mediaMetadata.artworkData!!.toList()
+
+        player.updateGlucose(GlucoseReading(110f, "mg/dL", 2.2f, System.currentTimeMillis()))
+        idle()
+
+        assertTrue(player.mediaMetadata.artist.toString().endsWith("110 ↑"))
+        assertFalse(before == player.mediaMetadata.artworkData!!.toList())
     }
 
     @Test

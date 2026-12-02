@@ -49,6 +49,21 @@ class ClockPreferencesTest {
     }
 
     @Test
+    fun glucoseSettings_defaultAndStayWithinSupportedValues() {
+        val glucosePreferences = ClockPreferences(context, "glucose-test")
+
+        assertEquals(0.16f, glucosePreferences.glucoseTextScale)
+        assertEquals(GlucosePosition.BOTTOM_CENTER, glucosePreferences.glucosePosition)
+
+        glucosePreferences.glucoseTextScale = 0.5f
+        assertEquals(0.28f, glucosePreferences.glucoseTextScale)
+        glucosePreferences.glucoseTextScale = 0f
+        assertEquals(0.10f, glucosePreferences.glucoseTextScale)
+        glucosePreferences.glucosePosition = GlucosePosition.TOP_LEFT
+        assertEquals(GlucosePosition.TOP_LEFT, glucosePreferences.glucosePosition)
+    }
+
+    @Test
     fun separateFiles_keepSeparateChoices() {
         val other = ClockPreferences(context, "other")
         preferences.select(design("tesla"))
@@ -65,10 +80,12 @@ class ClockPreferencesTest {
 
         preferences.stacked = true
         preferences.face = ClockFace.DIGITAL
+        preferences.glucoseTextScale = 0.20f
+        preferences.glucosePosition = GlucosePosition.TOP_RIGHT
         stop()
         preferences.stacked = false
 
-        assertEquals(2, changes)
+        assertEquals(4, changes)
         assertFalse(preferences.stacked)
     }
 

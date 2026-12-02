@@ -37,6 +37,23 @@ class ClockPreferences(
         get() = prefs.getBoolean(KEY_STACKED, false)
         set(value) = prefs.edit { putBoolean(KEY_STACKED, value) }
 
+    var glucoseTextScale: Float
+        get() = prefs.getFloat(KEY_GLUCOSE_TEXT_SCALE, DEFAULT_GLUCOSE_TEXT_SCALE).coerceIn(
+            MIN_GLUCOSE_TEXT_SCALE,
+            MAX_GLUCOSE_TEXT_SCALE,
+        )
+        set(value) = prefs.edit {
+            putFloat(KEY_GLUCOSE_TEXT_SCALE, if (value.isFinite()) {
+                value.coerceIn(MIN_GLUCOSE_TEXT_SCALE, MAX_GLUCOSE_TEXT_SCALE)
+            } else {
+                DEFAULT_GLUCOSE_TEXT_SCALE
+            })
+        }
+
+    var glucosePosition: GlucosePosition
+        get() = GlucosePosition.fromName(prefs.getString(KEY_GLUCOSE_POSITION, null))
+        set(value) = prefs.edit { putString(KEY_GLUCOSE_POSITION, value.name) }
+
     // SharedPreferences keeps only weak references to its listeners. The lifecycle observer
     // holds a strong one until onDestroy.
     fun observe(lifecycle: Lifecycle, onChange: () -> Unit) {
@@ -75,6 +92,18 @@ class ClockPreferences(
         const val KEY_ANALOG_DESIGN = "analog_design"
         const val KEY_DIGITAL_DESIGN = "digital_design"
         const val KEY_STACKED = "stacked"
-        val KEYS = setOf(KEY_FACE, KEY_ANALOG_DESIGN, KEY_DIGITAL_DESIGN, KEY_STACKED)
+        const val KEY_GLUCOSE_TEXT_SCALE = "glucose_text_scale"
+        const val KEY_GLUCOSE_POSITION = "glucose_position"
+        const val DEFAULT_GLUCOSE_TEXT_SCALE = 0.16f
+        const val MIN_GLUCOSE_TEXT_SCALE = 0.10f
+        const val MAX_GLUCOSE_TEXT_SCALE = 0.28f
+        val KEYS = setOf(
+            KEY_FACE,
+            KEY_ANALOG_DESIGN,
+            KEY_DIGITAL_DESIGN,
+            KEY_STACKED,
+            KEY_GLUCOSE_TEXT_SCALE,
+            KEY_GLUCOSE_POSITION,
+        )
     }
 }
